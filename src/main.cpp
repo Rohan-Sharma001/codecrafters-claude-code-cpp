@@ -74,10 +74,10 @@ int main(int argc, char* argv[]) {
             // extract argument string
             std::string read_args = result["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"].get<std::string>();
             // get the index file path starts from
-            std::cout << read_args << std::endl;
-            size_t pos_file_name = read_args.find('/');
+            // std::cout << read_args << std::endl;
+            json args = json::parse(read_args);
             // get the file path as substring of argument string
-            std::string file_name = read_args.substr(pos_file_name, read_args.size()-pos_file_name);
+            std::string file_name = args["file_path"];
             std::ifstream readFile(file_name);
             std::string tempString;
             while (getline(readFile, tempString)) {
