@@ -72,7 +72,7 @@ int main(int argc, char* argv[]) {
 
         if ("Read" == tool_called) {
             // extract argument string
-            std::string read_args = result["choices"][0]["tool_calls"][0]["function"]["arguments"].get<std::string>();
+            std::string read_args = result["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"].get<std::string>();
             // get the index file path starts from
             size_t pos_file_name = read_args.find('/');
             // get the file path as substring of argument string
@@ -80,7 +80,7 @@ int main(int argc, char* argv[]) {
             std::ifstream readFile(file_name);
             std::string tempString;
             while (getline(readFile, tempString)) {
-                std::cout << tempString;
+                std::cout << tempString << std::endl;
             }
         }
     }
