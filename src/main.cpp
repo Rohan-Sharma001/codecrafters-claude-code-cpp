@@ -66,22 +66,22 @@ int main(int argc, char* argv[]) {
         std::cerr << "No choices in response" << std::endl;
         return 1;
     }
-    else if (result.contains("tool_calls")) {
+    else if (result["choices"][0]["message"].contains("tool_calls")) {
         std::string tool_called = result["choices"][0]["tool_calls"][0]["function"]["name"].get<std::string>();
 
-        if ("Read" == tool_called) {
-            // extract argument string
-            std::string read_args = result["choices"][0]["tool_calls"][0]["function"]["arguments"].get<std::string>();
-            // get the index file path starts from
-            size_t pos_file_name = read_args.find('/');
-            // get the file path as substring of argument string
-            std::string file_name = read_args.substr(pos_file_name, read_args.size()-pos_file_name);
-            std::ifstream readFile(file_name);
-            std::string tempString;
-            while (getline(readFile, tempString)) {
-                std::cout << tempString << std::endl;
-            }
-        }
+        // if ("Read" == tool_called) {
+        //     // extract argument string
+        //     std::string read_args = result["choices"][0]["tool_calls"][0]["function"]["arguments"].get<std::string>();
+        //     // get the index file path starts from
+        //     size_t pos_file_name = read_args.find('/');
+        //     // get the file path as substring of argument string
+        //     std::string file_name = read_args.substr(pos_file_name, read_args.size()-pos_file_name);
+        //     std::ifstream readFile(file_name);
+        //     std::string tempString;
+        //     while (getline(readFile, tempString)) {
+        //         std::cout << tempString << std::endl;
+        //     }
+        // }
     }
 
     // You can use print statements as follows for debugging, they'll be visible when running tests.
