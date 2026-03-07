@@ -30,7 +30,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "OPENROUTER_API_KEY is not set" << std::endl;
         return 1;
     }
-
+    std::string tools = R"({ "type": "function", "function": { "name": "Read", "description": "Read and return the contents of a file", "parameters": { "type": "object", "properties": { "file_path": { "type": "string", "description": "The path to the file to read" } }, "required": ["file_path"] } }})";
     json request_body = {
         {"model", "anthropic/claude-haiku-4.5"},
         {
@@ -42,7 +42,7 @@ int main(int argc, char* argv[]) {
                 }
             })
         },
-        {"tools", {"read"}}
+        {"tools", json::array({json::parse(tools)})}
     };
 
     cpr::Response response = cpr::Post(
