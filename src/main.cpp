@@ -67,7 +67,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
     else if (result["choices"][0]["message"].contains("tool_calls")) {
-        std::string tool_called = result["choices"][0]["tool_calls"][0]["function"]["name"].get<std::string>();
+        std::string tool_called = result["choices"][0]["message"]["tool_calls"][0]["function"]["name"].get<std::string>();
 
         // if ("Read" == tool_called) {
         //     // extract argument string
