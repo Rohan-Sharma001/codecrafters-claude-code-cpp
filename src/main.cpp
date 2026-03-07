@@ -61,12 +61,13 @@ int main(int argc, char* argv[]) {
     }
 
     json result = json::parse(response.text);
-
+    bool tool_was_called = 0;
     if (!result.contains("choices") || result["choices"].empty()) {
         std::cerr << "No choices in response" << std::endl;
         return 1;
     }
     else if (result["choices"][0]["message"].contains("tool_calls")) {
+        tool_was_called = 1;
         std::string tool_called = result["choices"][0]["message"]["tool_calls"][0]["function"]["name"].get<std::string>();
 
         // if ("Read" == tool_called) {
@@ -88,7 +89,7 @@ int main(int argc, char* argv[]) {
     std::cerr << "Logs from your program will appear here!" << std::endl;
 
     // TODO: Uncomment the line below to pass the first stage
-    std::cout << result["choices"][0]["message"]["content"].get<std::string>();
+    if (!tool_was_called) std::cout << result["choices"][0]["message"]["content"].get<std::string>();
 
     return 0;
 }
