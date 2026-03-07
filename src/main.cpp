@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -30,7 +31,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "OPENROUTER_API_KEY is not set" << std::endl;
         return 1;
     }
-    std::string tools = R"({ "type": "function", "function": { "name": "Read", "description": "Read and return the contents of a file", "parameters": { "type": "object", "properties": { "file_path": { "type": "string", "description": "The path to the file to read" } }, "required": ["file_path"] } }})";
+    std::string read_json = R"({ "type": "function", "function": { "name": "Read", "description": "Read and return the contents of a file", "parameters": { "type": "object", "properties": { "file_path": { "type": "string", "description": "The path to the file to read" } }, "required": ["file_path"] } }})";
     json request_body = {
         {"model", "anthropic/claude-haiku-4.5"},
         {
@@ -42,7 +43,7 @@ int main(int argc, char* argv[]) {
                 }
             })
         },
-        {"tools", json::array({json::parse(tools)})}
+        {"tools", json::array({json::parse(read_json)})}
     };
 
     cpr::Response response = cpr::Post(
@@ -64,6 +65,23 @@ int main(int argc, char* argv[]) {
     if (!result.contains("choices") || result["choices"].empty()) {
         std::cerr << "No choices in response" << std::endl;
         return 1;
+    }
+    else if (result.contains("tool_calls")) {
+        std::string tool_called = result["choices"][0]["tool_calls"][0]["function"]["name"].get<std::string>();
+
+        if ("Read" == tool_called) {
+            // extract argument string
+            std::string read_args = result["choices"][0]["tool_calls"][0]["function"]["arguments"].get<std::string>();
+            // get the index file path starts from
+            size_t pos_file_name = read_args.find('/');
+            // get the file path as substring of argument string
+            std::string file_name = read_args.substr(pos_file_name, read_args.size()-pos_file_name);
+            std::ifstream readFile(file_name);
+            std::string tempString;
+            while (getline(readFile, tempString)) {
+                std::cout << tempString << std::endl;
+            }
+        }
     }
 
     // You can use print statements as follows for debugging, they'll be visible when running tests.
