@@ -41,7 +41,8 @@ int main(int argc, char* argv[]) {
                     {"content", prompt}
                 }
             })
-        }
+        },
+        {"tools", {"read"}}
     };
 
     cpr::Response response = cpr::Post(
