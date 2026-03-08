@@ -91,6 +91,7 @@ int main(int argc, char* argv[]) {
                     {"tool_call_id", tool_call_id},
                     {"content", content}
                 };
+                message_vector.push_back(result["choices"][0]["message"]);
                 message_vector.push_back(toolreq);
             }
             request_body = {
@@ -106,10 +107,10 @@ int main(int argc, char* argv[]) {
                 },
                 cpr::Body{request_body.dump()}
             );
-            // if (response.status_code != 200) {
-            //     std::cerr << "HTTP error: " << response.status_code << std::endl;
-            //     return 1;
-            // }
+            if (response.status_code != 200) {
+                std::cerr << "HTTP error: " << response.status_code << std::endl;
+                return 1;
+            }
             result = json::parse(response.text);
         } else {
             std::cout << result["choices"][0]["message"]["content"].get<std::string>();
