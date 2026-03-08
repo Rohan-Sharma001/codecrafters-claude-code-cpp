@@ -89,7 +89,7 @@ int main(int argc, char* argv[]) {
                 json toolreq = {
                     {"role", "tool"},
                     {"tool_call_id", tool_call_id},
-                    {"content", }
+                    {"content", content}
                 };
                 message_vector.push_back(toolreq);
                 request_body = {
