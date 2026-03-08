@@ -1,6 +1,8 @@
+#include <cstddef>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 
 #include <cpr/cpr.h>
@@ -31,21 +33,21 @@ int main(int argc, char* argv[]) {
         std::cerr << "OPENROUTER_API_KEY is not set" << std::endl;
         return 1;
     }
-    std::string read_json = R"({ "type": "function", "function": { "name": "Read", "description": "Read and return the contents of a file", "parameters": { "type": "object", "properties": { "file_path": { "type": "string", "description": "The path to the file to read" } }, "required": ["file_path"] } }})";
-    json request_body = {
-        {"model", "anthropic/claude-haiku-4.5"},
-        {
-            "messages",
-            json::array({
+    // Create a message vector
+    json message_vector = json::array({
             {
                     {"role", "user"},
                     {"content", prompt}
-                }
-            })
-        },
+                },
+                });
+    std::string read_json = R"({ "type": "function", "function": { "name": "Read", "description": "Read and return the contents of a file", "parameters": { "type": "object", "properties": { "file_path": { "type": "string", "description": "The path to the file to read" } }, "required": ["file_path"] } }})";
+    // JSON data to be sent
+    json request_body = {
+        {"model", "anthropic/claude-haiku-4.5"},
+        {"messages", message_vector},
         {"tools", json::array({json::parse(read_json)})}
     };
-
+    // Send a POST request
     cpr::Response response = cpr::Post(
         cpr::Url{base_url + "/chat/completions"},
         cpr::Header{
@@ -54,43 +56,71 @@ int main(int argc, char* argv[]) {
         },
         cpr::Body{request_body.dump()}
     );
-
+    // Response checking
     if (response.status_code != 200) {
         std::cerr << "HTTP error: " << response.status_code << std::endl;
         return 1;
     }
-
+    // Convert plain response text to JSON object
     json result = json::parse(response.text);
-    bool tool_was_called = 0;
-    if (!result.contains("choices") || result["choices"].empty()) {
-        std::cerr << "No choices in response" << std::endl;
-        return 1;
-    }
-    else if (result["choices"][0]["message"].contains("tool_calls")) {
-        tool_was_called = 1;
-        std::string tool_called = result["choices"][0]["message"]["tool_calls"][0]["function"]["name"].get<std::string>();
+    while (true) {
+        bool tool_was_called = 0;
+        if (!result.contains("choices") || result["choices"].empty()) {
+            std::cerr << "No choices in response" << std::endl;
+            return 1;
+        }
+        else if (result["choices"][0]["message"].contains("tool_calls")) {
+            size_t tool_calls_array_size = result["choices"][0]["message"]["tool_calls"].size();
+            if (tool_calls_array_size > 0) tool_was_called = 1;
+            for (size_t i = 0; i < tool_calls_array_size; i++) {
+                std::string tool_called = result["choices"][0]["message"]["tool_calls"][i]["function"]["name"].get<std::string>();
+                std::string tool_call_id = result["choices"][0]["message"]["tool_calls"][i]["id"].get<std::string>();
+                std::string content;
 
-        if ("Read" == tool_called) {
-            // extract argument string
-            std::string read_args = result["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"].get<std::string>();
-            // get the index file path starts from
-            // std::cout << read_args << std::endl;
-            json args = json::parse(read_args);
-            // get the file path as substring of argument string
-            std::string file_name = args["file_path"];
-            std::ifstream readFile(file_name);
-            std::string tempString;
-            while (getline(readFile, tempString)) {
-                std::cout << tempString << std::endl;
+                if ("Read" == tool_called) {
+                    std::string read_args = result["choices"][0]["message"]["tool_calls"][i]["function"]["arguments"].get<std::string>();
+                    json args = json::parse(read_args);
+                    std::string file_name = args["file_path"];
+                    std::ifstream read_File(file_name);
+                    std::stringstream file_buffer;
+                    file_buffer << read_File.rdbuf();
+                    content = file_buffer.str();
+                }
+                json toolreq = {
+                    {"role", "tool"},
+                    {"tool_call_id", tool_call_id},
+                    {"content", }
+                };
+                message_vector.push_back(toolreq);
+                request_body = {
+                    {"model", "anthropic/claude-haiku-4.5"},
+                    {"messages", message_vector},
+                    {"tools", json::array({json::parse(read_json)})}
+                };
+                cpr::Post(
+                    cpr::Url{base_url + "/chat/completions"},
+                    cpr::Header{
+                        {"Authorization", "Bearer " + api_key},
+                        {"Content-Type", "application/json"}
+                    },
+                    cpr::Body{request_body.dump()}
+                );
+                if (response.status_code != 200) {
+                    std::cerr << "HTTP error: " << response.status_code << std::endl;
+                    return 1;
+                }
+                result = json::parse(response.text);
             }
+        } else {
+            std::cerr << "No more tool calls" << std::endl;
+            return 0;
         }
     }
-
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     std::cerr << "Logs from your program will appear here!" << std::endl;
 
     // TODO: Uncomment the line below to pass the first stage
-    if (!tool_was_called) std::cout << result["choices"][0]["message"]["content"].get<std::string>();
+    // if (!tool_was_called) std::cout << result["choices"][0]["message"]["content"].get<std::string>();
 
     return 0;
 }
