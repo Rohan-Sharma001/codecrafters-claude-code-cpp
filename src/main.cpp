@@ -92,25 +92,25 @@ int main(int argc, char* argv[]) {
                     {"content", content}
                 };
                 message_vector.push_back(toolreq);
-                request_body = {
-                    {"model", "anthropic/claude-haiku-4.5"},
-                    {"messages", message_vector},
-                    {"tools", json::array({json::parse(read_json)})}
-                };
-                response = cpr::Post(
-                    cpr::Url{base_url + "/chat/completions"},
-                    cpr::Header{
-                        {"Authorization", "Bearer " + api_key},
-                        {"Content-Type", "application/json"}
-                    },
-                    cpr::Body{request_body.dump()}
-                );
-                if (response.status_code != 200) {
-                    std::cerr << "HTTP error: " << response.status_code << std::endl;
-                    return 1;
-                }
-                result = json::parse(response.text);
             }
+            request_body = {
+                {"model", "anthropic/claude-haiku-4.5"},
+                {"messages", message_vector},
+                {"tools", json::array({json::parse(read_json)})}
+            };
+            response = cpr::Post(
+                cpr::Url{base_url + "/chat/completions"},
+                cpr::Header{
+                    {"Authorization", "Bearer " + api_key},
+                    {"Content-Type", "application/json"}
+                },
+                cpr::Body{request_body.dump()}
+            );
+            if (response.status_code != 200) {
+                std::cerr << "HTTP error: " << response.status_code << std::endl;
+                return 1;
+            }
+            result = json::parse(response.text);
         } else {
             std::cout << result["choices"][0]["message"]["content"].get<std::string>();
             std::cerr << "No more tool calls" << std::endl;
