@@ -97,7 +97,7 @@ int main(int argc, char* argv[]) {
                     {"messages", message_vector},
                     {"tools", json::array({json::parse(read_json)})}
                 };
-                cpr::Post(
+                response = cpr::Post(
                     cpr::Url{base_url + "/chat/completions"},
                     cpr::Header{
                         {"Authorization", "Bearer " + api_key},
@@ -112,6 +112,7 @@ int main(int argc, char* argv[]) {
                 result = json::parse(response.text);
             }
         } else {
+            std::cout << result["choices"][0]["message"]["content"].get<std::string>();
             std::cerr << "No more tool calls" << std::endl;
             return 0;
         }
