@@ -4,9 +4,11 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <unistd.h>
 
 #include <cpr/cpr.h>
 #include <nlohmann/json.hpp>
+#include <sys/types.h>
 
 using json = nlohmann::json;
 
@@ -42,7 +44,12 @@ int main(int argc, char* argv[]) {
                 });
     std::string read_json = R"({ "type": "function", "function": { "name": "Read", "description": "Read and return the contents of a file", "parameters": { "type": "object", "properties": { "file_path": { "type": "string", "description": "The path to the file to read" } }, "required": ["file_path"] } }})";
     std::string write_json = R"({ "type": "function", "function": { "name": "Write", "description": "Write content to a file", "parameters": { "type": "object", "required": ["file_path", "content"], "properties": { "file_path": { "type": "string", "description": "The path of the file to write to" }, "content": { "type": "string", "description": "The content to write to the file" } } } }})";
-    json tools_advert = json::array({json::parse(read_json), json::parse(write_json)});
+    std::string bash_json = R"({ "type": "function", "function": { "name": "Bash", "description": "Execute a shell command", "parameters": { "type": "object", "required": ["command"], "properties": { "command": { "type": "string", "description": "The command to execute" } } } }})";
+    json tools_advert = json::array({
+                            json::parse(read_json),
+                            json::parse(write_json),
+                            json::parse(bash_json)
+                        });
     // JSON data to be sent
     json request_body = {
         {"model", "anthropic/claude-haiku-4.5"},
@@ -98,6 +105,19 @@ int main(int argc, char* argv[]) {
                     }
                     write_File << file_content;
                     content = file_content;
+                } else if ("Bash" == tool_called) {
+                    std::string command_to_execute = args["command"];
+                    FILE* pipe = popen(command_to_execute.c_str(), "r");
+                    int fd = fileno(pipe);
+                    if (!pipe) {
+                        std::cerr << "Command \'" << command_to_execute << "\' could not be executed"  << std::endl;
+                        return 1;
+                    }
+                    char output_buffer[8192];
+                    ssize_t bytess;
+                    while ((bytess = read(fd, output_buffer, sizeof(output_buffer))) > 0) {
+                        content.append(output_buffer, bytess);
+                    }
                 }
                 json toolreq = {
                     {"role", "tool"},
