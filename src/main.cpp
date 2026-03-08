@@ -42,11 +42,12 @@ int main(int argc, char* argv[]) {
                 });
     std::string read_json = R"({ "type": "function", "function": { "name": "Read", "description": "Read and return the contents of a file", "parameters": { "type": "object", "properties": { "file_path": { "type": "string", "description": "The path to the file to read" } }, "required": ["file_path"] } }})";
     std::string write_json = R"({ "type": "function", "function": { "name": "Write", "description": "Write content to a file", "parameters": { "type": "object", "required": ["file_path", "content"], "properties": { "file_path": { "type": "string", "description": "The path of the file to write to" }, "content": { "type": "string", "description": "The content to write to the file" } } } }})";
+    json tools_advert = json::array({json::parse(read_json), json::parse(write_json)});
     // JSON data to be sent
     json request_body = {
         {"model", "anthropic/claude-haiku-4.5"},
         {"messages", message_vector},
-        {"tools", json::array({json::parse(read_json), json::parse(write_json)})}
+        {"tools", tools_advert}
     };
     // Send a POST request
     cpr::Response response = cpr::Post(
@@ -109,8 +110,7 @@ int main(int argc, char* argv[]) {
             request_body = {
                 {"model", "anthropic/claude-haiku-4.5"},
                 {"messages", message_vector},
-                {"tools", json::array({json::parse(read_json), json::parse(write_json)})}
-
+                {"tools", tools_advert}
             };
             response = cpr::Post(
                 cpr::Url{base_url + "/chat/completions"},
