@@ -101,7 +101,6 @@ int main(int argc, char* argv[]) {
                 json toolreq = {
                     {"role", "tool"},
                     {"tool_call_id", tool_call_id},
-                   {"tools", json::array({json::parse(read_json), json::parse(write_json)})}
                 };
                 message_vector.push_back(result["choices"][0]["message"]);
                 message_vector.push_back(toolreq);
@@ -109,7 +108,7 @@ int main(int argc, char* argv[]) {
             request_body = {
                 {"model", "anthropic/claude-haiku-4.5"},
                 {"messages", message_vector},
-                {"tools", json::array({json::parse(read_json)})}
+                {"tools", json::array({json::parse(read_json), json::parse(write_json)})}
             };
             response = cpr::Post(
                 cpr::Url{base_url + "/chat/completions"},
