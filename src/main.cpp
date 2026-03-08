@@ -41,11 +41,12 @@ int main(int argc, char* argv[]) {
                 },
                 });
     std::string read_json = R"({ "type": "function", "function": { "name": "Read", "description": "Read and return the contents of a file", "parameters": { "type": "object", "properties": { "file_path": { "type": "string", "description": "The path to the file to read" } }, "required": ["file_path"] } }})";
+    std::string write_json = R"({ "type": "function", "function": { "name": "Write", "description": "Write content to a file", "parameters": { "type": "object", "required": ["file_path", "content"], "properties": { "file_path": { "type": "string", "description": "The path of the file to write to" }, "content": { "type": "string", "description": "The content to write to the file" } } } }})";
     // JSON data to be sent
     json request_body = {
         {"model", "anthropic/claude-haiku-4.5"},
         {"messages", message_vector},
-        {"tools", json::array({json::parse(read_json)})}
+        {"tools", json::array({json::parse(read_json), json::parse(write_json)})}
     };
     // Send a POST request
     cpr::Response response = cpr::Post(
@@ -76,15 +77,26 @@ int main(int argc, char* argv[]) {
                 std::string tool_called = result["choices"][0]["message"]["tool_calls"][i]["function"]["name"].get<std::string>();
                 std::string tool_call_id = result["choices"][0]["message"]["tool_calls"][i]["id"].get<std::string>();
                 std::string content;
+                std::string read_args = result["choices"][0]["message"]["tool_calls"][i]["function"]["arguments"].get<std::string>();
+                json args = json::parse(read_args);
 
                 if ("Read" == tool_called) {
-                    std::string read_args = result["choices"][0]["message"]["tool_calls"][i]["function"]["arguments"].get<std::string>();
-                    json args = json::parse(read_args);
                     std::string file_name = args["file_path"];
                     std::ifstream read_File(file_name);
                     std::stringstream file_buffer;
                     file_buffer << read_File.rdbuf();
                     content = file_buffer.str();
+                } else if ("Write" == tool_called) {
+                    std::string file_name_to_write = args["file_path"];
+                    std::string file_content = args["content"];
+                    
+                    std::ofstream write_File(file_name_to_write);
+                    if (!write_File.is_open()) {
+                        std::cerr << "Couldn't open file for writing" << std::endl;
+                        return 1;
+                    }
+                    write_File << file_content;
+                    content = file_content;
                 }
                 json toolreq = {
                     {"role", "tool"},
