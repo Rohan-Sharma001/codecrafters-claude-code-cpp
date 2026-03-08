@@ -106,10 +106,10 @@ int main(int argc, char* argv[]) {
                 },
                 cpr::Body{request_body.dump()}
             );
-            if (response.status_code != 200) {
-                std::cerr << "HTTP error: " << response.status_code << std::endl;
-                return 1;
-            }
+            // if (response.status_code != 200) {
+            //     std::cerr << "HTTP error: " << response.status_code << std::endl;
+            //     return 1;
+            // }
             result = json::parse(response.text);
         } else {
             std::cout << result["choices"][0]["message"]["content"].get<std::string>();
